@@ -3,12 +3,16 @@
 name: Tarama
 
 on:
-  schedule:
-    # Her 15 dakikada bir gün içi (day trade) tarama. Bot, seansı açık olan piyasaları kendisi seçer:
-    # BIST hafta içi 10:00-18:00, ABD seans saatleri (yaz/kış saati otomatik), kripto 7/24.
-    - cron: "7,22,37,52 * * * *"
-  workflow_dispatch:          # GitHub'da "Run workflow" düğmesiyle elle çalıştırma
+  # Otomatik 15 dakikalık tarama KAPALI: bot Telegram'dan /start yazınca çalışır (Cloudflare köprüsü).
+  # Tekrar açmak için aşağıdaki iki satırın başındaki # işaretlerini silin.
+  # schedule:
+  #   - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:          # Telegram köprüsü veya GitHub'daki "Run workflow" düğmesi
     inputs:
+      komut:
+        description: "Telegram komutu (köprü doldurur, elle çalıştırırken boş bırakın)"
+        required: false
+        default: ""
       mod:
         description: "gunici = gün içi (day trade), gunluk = günlük mumlarla swing"
         required: false
@@ -73,9 +77,12 @@ jobs:
           GIRDI_PIYASA: ${{ github.event.inputs.piyasa }}
           GIRDI_ZAMAN: ${{ github.event.inputs.zaman }}
           GIRDI_SEMBOL: ${{ github.event.inputs.semboller }}
+          GIRDI_KOMUT: ${{ github.event.inputs.komut }}
         run: |
           set -euo pipefail
-          if [ "$OLAY" = "schedule" ]; then
+          if [ -n "${GIRDI_KOMUT:-}" ]; then
+            KOMUT=(python tarama.py --komut "$GIRDI_KOMUT")
+          elif [ "$OLAY" = "schedule" ]; then
             KOMUT=(python tarama.py --mod gunici --acik --cikti excel)
           else
             case "${GIRDI_MOD:-gunici}" in gunici|gunluk) MOD="${GIRDI_MOD:-gunici}" ;; *) echo "Geçersiz mod"; exit 1 ;; esac
