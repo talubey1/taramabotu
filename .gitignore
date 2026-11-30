@@ -1,0 +1,6 @@
+raporlar/
+onbellek/
+__pycache__/
+*.pyc
+.venv/
+durum/
