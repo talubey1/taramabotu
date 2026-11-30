@@ -684,6 +684,8 @@ def tarama_yap(args, A) -> dict:
     mesajlar = bildirimleri_uret(tablo, detaylar, defter, A)
     if not args.demo:
         defter.kaydet()
+        import telegram_komut
+        telegram_komut.son_tarama_kaydet(tablo, meta, A)
     konsol_ozeti(tablo, meta, mesajlar)
 
     if mesajlar and A.TELEGRAM_TOKEN and A.TELEGRAM_CHAT_ID and not args.telegram_yok:

@@ -392,8 +392,18 @@ def main():
                               for p in ("bist", "abd", "kripto")}
         calistir = tarama_yap
 
+    def komutlar():
+        if args.demo or args.telegram_yok:
+            return
+        try:
+            import telegram_komut
+            telegram_komut.komutlari_isle(A)
+        except Exception as e:
+            log.warning("Telegram komutları işlenemedi: %s", e)
+
     if not args.her:
         calistir(args, A)
+        komutlar()
         return
     log.info("Döngü modu (%s): her %.0f dakikada bir tarama (durdurmak için Ctrl+C)",
              "gün içi" if mod == "gunici" else "günlük", args.her)
@@ -404,6 +414,7 @@ def main():
             raise
         except Exception as e:
             log.error("Tarama hatası: %s", e, exc_info=args.ayrintili)
+        komutlar()
         if mod == "gunici":
             import gunici
             bekle = gunici.sonraki_calisma(args.her)  # mum kapanışlarına hizalı
