@@ -357,6 +357,7 @@ def argumanlar():
     ap.add_argument("--telegram-yok", action="store_true", help="Telegram'a gönderme")
     ap.add_argument("--her", type=float, metavar="DAKIKA", help="taramayı her N dakikada bir tekrarla")
     ap.add_argument("--demo", action="store_true", help="internet olmadan sentetik veriyle dene")
+    ap.add_argument("--komut", metavar="METIN", help="Telegram komutunu çalıştır (Cloudflare köprüsü kullanır)")
     ap.add_argument("-v", "--ayrintili", action="store_true", help="ayrıntılı günlük")
     return ap.parse_args()
 
@@ -376,6 +377,10 @@ def main():
 
     if args.temel_yok:
         A.TEMEL_ANALIZ = False
+    if args.komut:
+        import telegram_komut
+        telegram_komut.komut_calistir(args.komut, args, A)
+        return
     mod = args.mod or getattr(A, "VARSAYILAN_MOD", "gunluk")
     if mod == "gunici":
         import gunici

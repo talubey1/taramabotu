@@ -24,10 +24,10 @@ log = logging.getLogger("tarama")
 API = "https://api.telegram.org/bot{token}/{metot}"
 
 YARDIM = ("<b>Hissetarama komutları</b>\n"
+          "/start — BIST, ABD ve kriptoyu tara, sonucu gönder\n"
           "/durum — son taramanın özeti ve açık pozisyonlar\n"
           "/tara SEMBOL — tek sembol analizi (ör. /tara THYAO, /tara BTC, /tara AAPL)\n"
-          "/yardim — bu liste\n\n"
-          "<i>Bot her 15 dakikada bir çalışır; komutların cevabı en geç bir sonraki taramada gelir.</i>")
+          "/yardim — bu liste")
 
 
 def _yol(A, ad):
@@ -88,6 +88,7 @@ def _piyasa_bul(sembol: str, A) -> tuple[str, str]:
 def _tara_metni(arg: str, A) -> str:
     import gunici
     import veri
+    arg = (arg or "").split()[0] if (arg or "").split() else ""
     if not arg:
         return "Kullanım: /tara SEMBOL  (ör. /tara THYAO, /tara BTC, /tara AAPL)"
     piyasa, s = _piyasa_bul(arg, A)
@@ -182,3 +183,31 @@ def komutlari_isle(A) -> int:
     if islenen:
         log.info("Telegram: %d komut cevaplandı", islenen)
     return islenen
+
+
+def komut_calistir(metin: str, args, A) -> None:
+    """Cloudflare köprüsünden gelen tek bir komutu çalıştırır ve cevabı Telegram'a gönderir."""
+    parca = (metin or "").strip().split(maxsplit=1)
+    komut = parca[0].split("@")[0].lower().lstrip("/") if parca else ""
+    arg = parca[1] if len(parca) > 1 else ""
+    log.info("Telegram komutu: %s %s", komut, arg)
+    if komut in ("start", "tarama"):
+        import gunici
+        args.mod, args.acik = "gunici", False
+        args.cikti = args.cikti or ["pdf"]
+        sonuc = gunici.tarama_yap(args, A)
+        _gonder(A, _durum_metni(A))
+        for yol in (sonuc or {}).get("dosyalar", []):
+            try:
+                with open(yol, "rb") as fh:
+                    requests.post(API.format(token=A.TELEGRAM_TOKEN, metot="sendDocument"), timeout=60,
+                                  data={"chat_id": A.TELEGRAM_CHAT_ID},
+                                  files={"document": (os.path.basename(yol), fh)})
+            except Exception as e:
+                log.warning("Rapor gönderilemedi: %s", e)
+    elif komut in ("durum", "drum", "status"):
+        _gonder(A, _durum_metni(A))
+    elif komut == "tara":
+        _gonder(A, _tara_metni(arg, A))
+    else:
+        _gonder(A, YARDIM)
